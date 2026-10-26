@@ -6,4 +6,5 @@ import java.util.List;
 public interface FrequenciaRepositoryPort {
     void salvar(RegistroFrequencia registro);
     List<RegistroFrequencia> buscarPorParticipanteEAtividade(String participante, String atividade);
+    List<RegistroFrequencia> listarPorInscricaoId(String inscricaoId);
 }

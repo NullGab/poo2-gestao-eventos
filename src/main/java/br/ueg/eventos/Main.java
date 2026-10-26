@@ -1,0 +1,90 @@
+package br.ueg.eventos;
+
+import br.ueg.eventos.application.port.in.*;
+import br.ueg.eventos.application.port.out.*;
+import br.ueg.eventos.application.usecase.*;
+import br.ueg.eventos.domain.model.PoliticaFrequencia;
+import br.ueg.eventos.infrastructure.adapter.in.web.*;
+import br.ueg.eventos.infrastructure.adapter.out.postgres.*;
+import br.ueg.eventos.infrastructure.adapter.out.security.PasswordEncoderAdapter;
+import io.javalin.Javalin;
+
+public class Main {
+
+    public static void main(String[] args) {
+        String dbUrl = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/gestao_eventos");
+        String dbUser = System.getenv().getOrDefault("DB_USER", "postgres");
+        String dbPass = System.getenv().getOrDefault("DB_PASS", "postgres");
+
+        PoliticaFrequencia politicaPadrao = null;
+
+        PasswordEncoderPort passwordEncoder = new PasswordEncoderAdapter();
+        UsuarioRepositoryPort usuarioRepository = new UsuarioRepositoryPostgres(dbUrl, dbUser, dbPass);
+        EventoRepositoryPort eventoRepository = new EventoRepositoryPostgres(dbUrl, dbUser, dbPass);
+        AtividadeRepositoryPort atividadeRepository = new AtividadeRepositoryPostgres(dbUrl, dbUser, dbPass, politicaPadrao);
+        InscricaoRepositoryPort inscricaoRepository = new InscricaoRepositoryPostgres(dbUrl, dbUser, dbPass);
+        FrequenciaRepositoryPort frequenciaRepository = new FrequenciaRepositoryPostgres(dbUrl, dbUser, dbPass);
+
+        RegistrarUsuarioPort registrarUsuarioUC = new RegistrarUsuarioUseCase(usuarioRepository, passwordEncoder);
+        AutenticarUsuarioPort autenticarUsuarioUC = new AutenticarUsuarioUseCase(usuarioRepository, passwordEncoder);
+        AtualizarDadosUsuarioPort atualizarDadosUsuarioUC = new AtualizarDadosUsuarioUseCase(usuarioRepository);
+
+        CriarEventoPort criarEventoUC = new CriarEventoUseCase(eventoRepository, usuarioRepository);
+        PublicarEventoPort publicarEventoUC = new PublicarEventoUseCase(eventoRepository);
+        CadastrarAtividadePort cadastrarAtividadeUC = new CadastrarAtividadeUseCase(eventoRepository);
+        ListarEventosPort listarEventosUC = new ListarEventosUseCase(eventoRepository);
+        VincularPessoaAtividadePort vincularPessoaUC = new VincularPessoaAtividadeUseCase(eventoRepository, usuarioRepository);
+
+        RealizarInscricaoPort realizarInscricaoUC = new RealizarInscricaoUseCase(inscricaoRepository, usuarioRepository, eventoRepository);
+        ConfirmarInscricaoPort confirmarInscricaoUC = new ConfirmarInscricaoUseCase(inscricaoRepository);
+        CancelarInscricaoPort cancelarInscricaoUC = new CancelarInscricaoUseCase(inscricaoRepository);
+        SelecionarAtividadePort selecionarAtividadeUC = new SelecionarAtividadeUseCase(inscricaoRepository, atividadeRepository);
+        ConsultarAgendaPort consultarAgendaUC = new ConsultarAgendaUseCase(inscricaoRepository);
+
+        RegistrarFrequenciaManualPort registrarFreqManualUC = new RegistrarFrequenciaManualUseCase(frequenciaRepository);
+        RegistrarFrequenciaQRCodePort registrarFreqQRCodeUC = new RegistrarFrequenciaQRCodeUseCase(frequenciaRepository);
+        CalcularSituacaoPresencaPort calcularPresencaUC = new CalcularSituacaoPresencaUseCase(frequenciaRepository, atividadeRepository);
+
+        GerarRelatorioFrequenciaPort relatorioFreqUC = new GerarRelatorioFrequenciaUseCase(inscricaoRepository, frequenciaRepository, calcularPresencaUC);
+        GerarRelatorioInscritosPort relatorioInscritosUC = new GerarRelatorioInscritosUseCase(eventoRepository, inscricaoRepository);
+
+        UsuarioController usuarioController = new UsuarioController(registrarUsuarioUC, autenticarUsuarioUC, atualizarDadosUsuarioUC);
+        EventoController eventoController = new EventoController(criarEventoUC, publicarEventoUC, cadastrarAtividadeUC, listarEventosUC, vincularPessoaUC);
+        InscricaoController inscricaoController = new InscricaoController(realizarInscricaoUC, confirmarInscricaoUC, cancelarInscricaoUC, selecionarAtividadeUC, consultarAgendaUC);
+        FrequenciaController frequenciaController = new FrequenciaController(registrarFreqManualUC, registrarFreqQRCodeUC, calcularPresencaUC);
+        RelatorioController relatorioController = new RelatorioController(relatorioFreqUC, relatorioInscritosUC);
+
+        Javalin app = Javalin.create(config -> {
+            config.bundledPlugins.enableCors(cors -> {
+                cors.addRule(it -> it.anyHost());
+            });
+        }).start(8080);
+
+        System.out.println("==========================================================");
+        System.out.println(" Servidor Javalin iniciado em: http://localhost:8080");
+        System.out.println("==========================================================");
+
+        app.post("/api/usuarios/registrar", usuarioController::registrar);
+        app.post("/api/usuarios/login", usuarioController::login);
+        app.put("/api/usuarios/{id}", usuarioController::atualizar);
+
+        app.get("/api/eventos", eventoController::listar);
+        app.post("/api/eventos", eventoController::criar);
+        app.put("/api/eventos/{id}/publicar", eventoController::publicar);
+        app.post("/api/eventos/{id}/atividades", eventoController::cadastrarAtividade);
+        app.post("/api/eventos/{idEvento}/atividades/{idAtividade}/vinculos", eventoController::vincularPessoaAtividade);
+
+        app.post("/api/inscricoes", inscricaoController::realizarInscricao);
+        app.put("/api/inscricoes/{id}/confirmar", inscricaoController::confirmar);
+        app.put("/api/inscricoes/{id}/cancelar", inscricaoController::cancelar);
+        app.post("/api/inscricoes/{id}/atividades", inscricaoController::selecionarAtividade);
+        app.get("/api/inscricoes/{id}/agenda", inscricaoController::consultarAgenda);
+
+        app.post("/api/frequencia/manual", frequenciaController::registrarManual);
+        app.post("/api/frequencia/qrcode", frequenciaController::registrarPorQRCode);
+        app.get("/api/frequencia/situacao", frequenciaController::consultarSituacao);
+
+        app.get("/api/relatorios/frequencia/{atividade}", relatorioController::gerarRelatorioFrequencia);
+        app.get("/api/relatorios/inscritos/{eventoId}", relatorioController::gerarRelatorioInscritos);
+    }
+}

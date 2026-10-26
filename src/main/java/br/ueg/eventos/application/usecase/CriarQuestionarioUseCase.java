@@ -1,4 +1,4 @@
-package br.ueg.eventos.application.usecases;
+package br.ueg.eventos.application.usecase;
 
 import br.ueg.eventos.application.dto.QuestionarioDTO;
 import br.ueg.eventos.application.port.in.CriarQuestionarioPort;
