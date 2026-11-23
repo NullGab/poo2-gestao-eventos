@@ -70,12 +70,66 @@ public class EventoRepositoryPostgres implements EventoRepositoryPort {
             stmt.setString(10, evento.getSituacao().name());
 
             stmt.executeUpdate();
+
+            salvarLocaisDoEvento(conex, evento);
             salvarAtividadesDoEvento(conex, evento);
 
             return evento;
         } catch (SQLException e) {
             throw new RuntimeException("Erro ao salvar evento no banco de dados: " + e.getMessage(), e);
         }
+    }
+
+    private void salvarLocaisDoEvento(Connection conex, Evento evento) throws SQLException {
+        if (evento.getLocaisDisponiveis() == null || evento.getLocaisDisponiveis().isEmpty()) {
+            return;
+        }
+        String sql = """
+            INSERT INTO evento_locais (id, evento_id, nome, capacidade)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT (id) DO UPDATE SET
+                nome = EXCLUDED.nome,
+                capacidade = EXCLUDED.capacidade
+            """;
+
+        try (PreparedStatement stmt = conex.prepareStatement(sql)) {
+            for (Local l : evento.getLocaisDisponiveis()) {
+                stmt.setString(1, l.getId());
+                stmt.setString(2, evento.getId());
+                stmt.setString(3, l.getNome());
+                if (l.getCapacidade() != null) {
+                    stmt.setInt(4, l.getCapacidade());
+                } else {
+                    stmt.setNull(4, Types.INTEGER);
+                }
+                stmt.addBatch();
+            }
+            stmt.executeBatch();
+        }
+    }
+    public void excluirLocalDoEvento(String eventoId, String localId) {
+      String sqlVerificaUso = "SELECT 1 FROM atividades WHERE evento_id = ? AND local_id = ? LIMIT 1";
+      String sqlDelete = "DELETE FROM evento_locais WHERE evento_id = ? AND id = ?";
+
+      try (Connection conex = getConnection()) {
+        try (PreparedStatement check = conex.prepareStatement(sqlVerificaUso)) {
+          check.setString(1, eventoId);
+          check.setString(2, localId);
+          try (ResultSet rs = check.executeQuery()) {
+            if (rs.next()) {
+              throw new br.ueg.eventos.domain.exception.DomainRuleException(
+                  "Não é possível excluir este local pois já existem atividades alocadas nele.");
+            }
+          }
+        }
+        try (PreparedStatement stmt = conex.prepareStatement(sqlDelete)) {
+          stmt.setString(1, eventoId);
+          stmt.setString(2, localId);
+          stmt.executeUpdate();
+        }
+      } catch (SQLException e) {
+        throw new RuntimeException("Erro ao excluir local do evento: " + e.getMessage(), e);
+      }
     }
 
     private void salvarAtividadesDoEvento(Connection conex, Evento evento) throws SQLException {
@@ -255,6 +309,7 @@ public class EventoRepositoryPostgres implements EventoRepositoryPort {
                 rs.getTimestamp("data_fim").toInstant().atZone(zone)
         );
 
+        carregarLocaisDoEvento(conex, evento);
         carregarAtividadesDoEvento(conex, evento);
 
         StatusEvento statusBanco = StatusEvento.valueOf(rs.getString("status"));
@@ -267,6 +322,24 @@ public class EventoRepositoryPostgres implements EventoRepositoryPort {
         }
 
         return evento;
+    }
+
+    private void carregarLocaisDoEvento(Connection conex, Evento evento) throws SQLException {
+        String sql = "SELECT id, nome, capacidade FROM evento_locais WHERE evento_id = ?";
+        try (PreparedStatement stmt = conex.prepareStatement(sql)) {
+            stmt.setString(1, evento.getId());
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    Integer cap = rs.getObject("capacidade") != null ? rs.getInt("capacidade") : null;
+                    Local local = new Local(rs.getString("id"), rs.getString("nome"), cap);
+                    boolean jaExiste = evento.getLocaisDisponiveis().stream()
+                            .anyMatch(l -> l.getNome().equalsIgnoreCase(local.getNome()) || l.getId().equals(local.getId()));
+                    if (!jaExiste) {
+                        evento.cadastrarLocal(local);
+                    }
+                }
+            }
+        }
     }
 
     private void carregarAtividadesDoEvento(Connection conex, Evento evento) throws SQLException {

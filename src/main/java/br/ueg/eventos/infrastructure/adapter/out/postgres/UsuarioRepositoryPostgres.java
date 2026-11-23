@@ -9,6 +9,8 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class UsuarioRepositoryPostgres implements UsuarioRepositoryPort {
@@ -64,6 +66,23 @@ public class UsuarioRepositoryPostgres implements UsuarioRepositoryPort {
     }
 
     @Override
+    public List<Usuario> listarTodos() {
+        String sql = "SELECT id, nome, email, senha_hash, funcao FROM usuarios ORDER BY nome ASC";
+        List<Usuario> lista = new ArrayList<>();
+        try (Connection conex = getConnection();
+             PreparedStatement stmt = conex.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                lista.add(mapearUsuario(rs));
+            }
+            return lista;
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao listar usuários: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
     public Usuario salvar(Usuario usuario) {
         String sql = """
             INSERT INTO usuarios (id, nome, email, senha_hash, funcao)
@@ -94,6 +113,9 @@ public class UsuarioRepositoryPostgres implements UsuarioRepositoryPort {
     private String extrairFuncaoPrincipal(Usuario usuario) {
         if (usuario.possuiFuncao(FuncaoUsuario.ADMINISTRADOR)) return FuncaoUsuario.ADMINISTRADOR.name();
         if (usuario.possuiFuncao(FuncaoUsuario.ORGANIZADOR)) return FuncaoUsuario.ORGANIZADOR.name();
+        if (usuario.possuiFuncao(FuncaoUsuario.OUVINTE) && !usuario.possuiFuncao(FuncaoUsuario.PARTICIPANTE)) {
+            return FuncaoUsuario.OUVINTE.name();
+        }
         return FuncaoUsuario.PARTICIPANTE.name();
     }
 
