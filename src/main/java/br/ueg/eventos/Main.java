@@ -88,6 +88,7 @@ public class Main {
         app.put("/api/inscricoes/{id}/cancelar", inscricaoController::cancelar);
         app.post("/api/inscricoes/{id}/atividades", inscricaoController::selecionarAtividade);
         app.get("/api/inscricoes/{id}/agenda", inscricaoController::consultarAgenda);
+        app.get("/api/usuarios/{id}/inscricoes", inscricaoController::listarPorUsuario);
 
         // --- Frequência ---
         app.post("/api/frequencia/manual", frequenciaController::registrarManual);

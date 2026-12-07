@@ -8,6 +8,7 @@ import br.ueg.eventos.application.port.in.ConfirmarInscricaoPort;
 import br.ueg.eventos.application.port.in.ConsultarAgendaPort;
 import br.ueg.eventos.application.port.in.RealizarInscricaoPort;
 import br.ueg.eventos.application.port.in.SelecionarAtividadePort;
+import br.ueg.eventos.application.port.out.InscricaoRepositoryPort;
 import br.ueg.eventos.domain.exception.DomainRuleException;
 import br.ueg.eventos.domain.model.Atividade;
 import br.ueg.eventos.domain.model.Inscricao;
@@ -24,33 +25,44 @@ public class InscricaoController {
     private final CancelarInscricaoPort cancelarInscricaoPort;
     private final SelecionarAtividadePort selecionarAtividadePort;
     private final ConsultarAgendaPort consultarAgendaPort;
+    private final InscricaoRepositoryPort inscricaoRepository;
+
+    public InscricaoController(RealizarInscricaoPort realizarInscricaoPort,
+                               ConfirmarInscricaoPort confirmarInscricaoPort,
+                               CancelarInscricaoPort cancelarInscricaoPort,
+                               SelecionarAtividadePort selecionarAtividadePort,
+                               ConsultarAgendaPort consultarAgendaPort,
+                               InscricaoRepositoryPort inscricaoRepository) {
+        this.realizarInscricaoPort = realizarInscricaoPort;
+        this.confirmarInscricaoPort = confirmarInscricaoPort;
+        this.cancelarInscricaoPort = cancelarInscricaoPort;
+        this.selecionarAtividadePort = selecionarAtividadePort;
+        this.consultarAgendaPort = consultarAgendaPort;
+        this.inscricaoRepository = inscricaoRepository;
+    }
 
     public InscricaoController(RealizarInscricaoPort realizarInscricaoPort,
                                ConfirmarInscricaoPort confirmarInscricaoPort,
                                CancelarInscricaoPort cancelarInscricaoPort,
                                SelecionarAtividadePort selecionarAtividadePort,
                                ConsultarAgendaPort consultarAgendaPort) {
-        this.realizarInscricaoPort = realizarInscricaoPort;
-        this.confirmarInscricaoPort = confirmarInscricaoPort;
-        this.cancelarInscricaoPort = cancelarInscricaoPort;
-        this.selecionarAtividadePort = selecionarAtividadePort;
-        this.consultarAgendaPort = consultarAgendaPort;
+        this(realizarInscricaoPort, confirmarInscricaoPort, cancelarInscricaoPort,
+                selecionarAtividadePort, consultarAgendaPort, null);
     }
-
     public void realizarInscricao(Context ctx) {
-        try {
-            RealizarInscricaoDTO dto = ctx.bodyAsClass(RealizarInscricaoDTO.class);
-            Inscricao inscricao = realizarInscricaoPort.executar(dto.getUsuarioId(), dto.getEventoId());
-
-            ctx.status(201).json(Map.of(
-                "mensagem", "Inscrição realizada com sucesso!",
-                "id", inscricao.getId()
-            ));
-        } catch (IllegalArgumentException | DomainRuleException e) {
-            ctx.status(400).result(e.getMessage());
-        } catch (Exception e) {
-            ctx.status(500).result("Erro interno ao realizar inscrição: " + e.getMessage());
-        }
+      try {
+        RealizarInscricaoDTO dto = ctx.bodyAsClass(RealizarInscricaoDTO.class);
+        Inscricao inscricao = realizarInscricaoPort.executar(dto.getUsuarioId(), dto.getEventoId());
+        ctx.status(201).json(Map.of(
+              "mensagem", "Inscrição realizada com sucesso!",
+              "id", inscricao.getId(),
+              "status", inscricao.getSituacao() != null ? inscricao.getSituacao().name() : "PENDENTE"
+              ));
+      } catch (IllegalArgumentException | DomainRuleException e) {
+        ctx.status(400).result(e.getMessage());
+      } catch (Exception e) {
+        ctx.status(500).result("Erro interno ao realizar inscrição: " + e.getMessage());
+      }
     }
 
     public void confirmar(Context ctx) {
@@ -114,5 +126,24 @@ public class InscricaoController {
         } catch (Exception e) {
             ctx.status(500).result("Erro interno ao consultar agenda: " + e.getMessage());
         }
+    }
+    public void listarPorUsuario(Context ctx) {
+      try {
+        if (inscricaoRepository == null) {
+          ctx.status(200).json(List.of());
+          return;
+        }
+        String usuarioId = ctx.pathParam("id");
+        var inscricoes = inscricaoRepository.listarPorUsuarioId(usuarioId);
+        var resposta = inscricoes.stream().map(i -> Map.of(
+              "id", i.getId(),
+              "eventoId", i.getEvento().getId(),
+              "eventoTitulo", i.getEvento().getTitulo(),
+              "status", i.getSituacao() != null ? i.getSituacao().name() : "PENDENTE"
+              )).toList();
+        ctx.status(200).json(resposta);
+      } catch (Exception e) {
+        ctx.status(500).result("Erro ao buscar inscrições do usuário: " + e.getMessage());
+      }
     }
 }
