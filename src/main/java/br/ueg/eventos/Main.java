@@ -19,7 +19,7 @@ public class Main {
     String dbUser = System.getenv().getOrDefault("DB_USER", "postgres");
     String dbPass = System.getenv().getOrDefault("DB_PASS", "postgres");
 
-    PoliticaFrequencia politicaPadrao = null;
+    PoliticaFrequencia politicaPadrao = PoliticaFrequencia.checkInUnico();
 
     PasswordEncoderPort passwordEncoder = new PasswordEncoderAdapter();
     UsuarioRepositoryPort usuarioRepository = new UsuarioRepositoryPostgres(dbUrl, dbUser, dbPass);

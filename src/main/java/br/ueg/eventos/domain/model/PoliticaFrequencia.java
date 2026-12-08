@@ -2,9 +2,20 @@ package br.ueg.eventos.domain.model;
 
 import java.util.List;
 
-
 public interface PoliticaFrequencia {
   boolean validarFrequencia(List<RegistroFrequencia> registrosDoParticipante);
+
+  static PoliticaFrequencia checkInUnico() {
+    return new PoliticaCheckInUnico();
+  }
+
+  static PoliticaFrequencia entradaSaida() {
+    return new PoliticaEntradaSaida();
+  }
+
+  static PoliticaFrequencia manual() {
+    return new PoliticaManual();
+  }
 }
 
 class PoliticaCheckInUnico implements PoliticaFrequencia {
@@ -14,7 +25,7 @@ class PoliticaCheckInUnico implements PoliticaFrequencia {
     if (registrosDoParticipante == null || registrosDoParticipante.isEmpty()) {
       return false;
     }
-    return true; 
+    return true;
   }
 }
 
@@ -30,7 +41,7 @@ class PoliticaEntradaSaida implements PoliticaFrequencia {
       return false;
     }
 
-    return true; 
+    return true;
   }
 }
 
