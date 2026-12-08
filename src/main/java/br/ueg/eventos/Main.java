@@ -44,8 +44,8 @@ public class Main {
     SelecionarAtividadePort selecionarAtividadeUC = new SelecionarAtividadeUseCase(inscricaoRepository, atividadeRepository);
     ConsultarAgendaPort consultarAgendaUC = new ConsultarAgendaUseCase(inscricaoRepository);
 
-    RegistrarFrequenciaManualPort registrarFreqManualUC = new RegistrarFrequenciaManualUseCase(frequenciaRepository);
-    RegistrarFrequenciaQRCodePort registrarFreqQRCodeUC = new RegistrarFrequenciaQRCodeUseCase(frequenciaRepository);
+    RegistrarFrequenciaManualPort registrarFreqManualUC = new RegistrarFrequenciaManualUseCase(frequenciaRepository, inscricaoRepository);
+    RegistrarFrequenciaQRCodePort registrarFreqQRCodeUC = new RegistrarFrequenciaQRCodeUseCase(frequenciaRepository, inscricaoRepository);
     CalcularSituacaoPresencaPort calcularPresencaUC = new CalcularSituacaoPresencaUseCase(frequenciaRepository, atividadeRepository);
 
     GerarRelatorioFrequenciaPort relatorioFreqUC = new GerarRelatorioFrequenciaUseCase(inscricaoRepository, frequenciaRepository, calcularPresencaUC);
