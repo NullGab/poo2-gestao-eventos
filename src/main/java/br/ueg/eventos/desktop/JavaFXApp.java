@@ -1,5 +1,6 @@
 package br.ueg.eventos.desktop;
 
+import br.ueg.eventos.application.dto.UsuarioResponseDTO;
 import br.ueg.eventos.desktop.pages.LoginView;
 import br.ueg.eventos.desktop.pages.MainShellView;
 import javafx.application.Application;
@@ -52,6 +53,15 @@ public class JavaFXApp extends Application {
   }
 
   private void irParaDashboardPrincipal() {
+    UsuarioResponseDTO usuario = context.getOrganizadorLogado();
+    if (usuario == null || usuario.getFuncao() == null) {
+      return;
+    }
+    String funcao = String.valueOf(usuario.getFuncao()).trim().toUpperCase();
+    if (!funcao.equals("ADMINISTRADOR") && !funcao.equals("ORGANIZADOR")) {
+      context.setOrganizadorLogado(null);
+      return;
+    }
     MainShellView shell = new MainShellView(context, this::fazerLogout);
     mainScene.setRoot(shell.build());
   }
