@@ -148,7 +148,7 @@ mvn clean compile exec:java -Dexec.mainClass="br.ueg.eventos.desktop.JavaFXLaunc
 Para conectar o aplicativo Desktop diretamente à instância hospedada em servidor remoto (sem precisar subir banco de dados ou API localmente), informe a variável `API_URL`:
 
 ```bash
-API_URL="http://<IP_DO_SERVIDOR>" GDK_BACKEND=x11 mvn clean compile exec:java -Dexec.mainClass="br.ueg.eventos.desktop.JavaFXLauncher"
+API_URL="http://http://68.211.72.142" GDK_BACKEND=x11 mvn clean compile exec:java -Dexec.mainClass="br.ueg.eventos.desktop.JavaFXLauncher"
 ```
 
 ### 3. Modo Separado (Backend e Desktop independentes)
