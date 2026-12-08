@@ -18,7 +18,6 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
@@ -30,7 +29,6 @@ public class MainShellView {
   private final AppContext context;
   private final Runnable onLogout;
 
-  private final StackPane contentArea = new StackPane();
   private final ScrollPane contentScroll = new ScrollPane();
   private final Label lblPageTitle = new Label();
   private final Label lblPageSubtitle = new Label();
@@ -48,6 +46,7 @@ public class MainShellView {
 
   public Parent build() {
     BorderPane root = new BorderPane();
+    root.setMinHeight(0);
 
     context.recarregarUsuariosGlobal();
 
@@ -63,12 +62,13 @@ public class MainShellView {
     Node viewFrequencia = frequenciaPage.build();
     Node viewAprovacao = aprovacaoPage.build();
 
-    VBox sidebar = new VBox(8);
+    VBox sidebar = new VBox(4);
     sidebar.getStyleClass().add("sidebar");
+    sidebar.setMinHeight(0);
 
     HBox brandBox = new HBox(10);
     brandBox.setAlignment(Pos.CENTER_LEFT);
-    brandBox.setPadding(new Insets(4, 8, 16, 8));
+    brandBox.setPadding(new Insets(2, 8, 8, 8));
     Node brandIcon = UiComponents.criarIconeSvg(UiComponents.SVG_CALENDAR, "#38bdf8", 0.9);
     Label lblLogo = new Label("SisEventos UEG");
     lblLogo.getStyleClass().add("sidebar-logo");
@@ -127,13 +127,13 @@ public class MainShellView {
     Region spacer = new Region();
     VBox.setVgrow(spacer, Priority.ALWAYS);
 
-    VBox profileBox = new VBox(6);
+    VBox profileBox = new VBox(4);
     profileBox.getStyleClass().add("user-profile-box");
     UsuarioResponseDTO u = context.getOrganizadorLogado();
     Label lblUserNome = new Label(u != null ? u.getNome() + " [" + u.getFuncao() + "]" : "Organizador");
-    lblUserNome.setStyle("-fx-text-fill: #f8fafc; -fx-font-weight: bold; -fx-font-size: 12.5px;");
+    lblUserNome.setStyle("-fx-text-fill: #f8fafc; -fx-font-weight: bold; -fx-font-size: 12px;");
     Label lblUserEmail = new Label(u != null ? u.getEmail() : "");
-    lblUserEmail.setStyle("-fx-text-fill: #94a3b8; -fx-font-size: 11px;");
+    lblUserEmail.setStyle("-fx-text-fill: #94a3b8; -fx-font-size: 10.5px;");
 
     Button btnLogout = UiComponents.botaoSecundario("Encerrar Sessão");
     btnLogout.setGraphic(UiComponents.criarIconeSvg(UiComponents.SVG_LOGOUT, "#334155", 0.75));
@@ -223,12 +223,12 @@ public class MainShellView {
 
     topContainer.getChildren().addAll(topbar, boxBannerToast);
 
-    contentArea.setAlignment(Pos.TOP_LEFT);
-
-    contentScroll.setContent(contentArea);
     contentScroll.setFitToWidth(true);
-    contentScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-    contentScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+    contentScroll.setFitToHeight(false);
+    contentScroll.setMinHeight(0);
+    contentScroll.setPrefViewportHeight(500);
+    contentScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+    contentScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.ALWAYS);
     contentScroll.setPannable(false);
     contentScroll.setStyle(
         "-fx-background-color: transparent;" +
@@ -237,6 +237,7 @@ public class MainShellView {
     );
 
     BorderPane mainArea = new BorderPane();
+    mainArea.setMinHeight(0);
     mainArea.setTop(topContainer);
     mainArea.setCenter(contentScroll);
 
@@ -266,8 +267,14 @@ public class MainShellView {
 
     lblPageTitle.setText(titulo);
     lblPageSubtitle.setText(subtitulo);
-    contentArea.getChildren().setAll(pagina);
+
+    if (pagina instanceof Region region) {
+      region.setMinHeight(Region.USE_PREF_SIZE);
+    }
+
+    contentScroll.setContent(pagina);
     contentScroll.setVvalue(0);
+    contentScroll.setHvalue(0);
   }
 
   private void mostrarBanner(String texto, boolean sucesso) {

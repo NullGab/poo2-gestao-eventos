@@ -22,6 +22,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
@@ -44,7 +45,8 @@ public class EventosPage {
 
     public Node build() {
         VBox page = new VBox(20);
-        page.setPadding(new Insets(24, 28, 24, 28));
+        page.setPadding(new Insets(20, 28, 36, 28));
+        page.setMinHeight(Region.USE_PREF_SIZE);
 
         HBox kpiRow = new HBox(16);
         kpiEventoAtivoNome.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #1d4ed8;");
@@ -69,6 +71,8 @@ public class EventosPage {
 
         TableView<EventoResumoDTO> tabela = new TableView<>(context.getListaEventosGlobal());
         tabela.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        tabela.setMinHeight(320);
+        tabela.setPrefHeight(420);
         VBox.setVgrow(tabela, Priority.ALWAYS);
 
         TableColumn<EventoResumoDTO, String> colTit = new TableColumn<>("Título do Evento");
@@ -118,13 +122,13 @@ public class EventosPage {
 
         cardTabela.getChildren().addAll(tabela, barraAcoesTabela);
 
-        // Formulário com Calendário (DatePicker) e Hora/Minuto separados
         VBox cardNovo = UiComponents.criarCard(
                 "Cadastrar Novo Evento",
                 "Selecione as datas no calendário e o horário de início e término."
         );
         cardNovo.setPrefWidth(390);
         cardNovo.setMinWidth(370);
+        cardNovo.setMinHeight(Region.USE_PREF_SIZE);
 
         TextField txtTitulo = new TextField();
         txtTitulo.setPromptText("Ex: X Simpósio de Sistemas de Informação");

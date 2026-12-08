@@ -30,19 +30,21 @@ O ecossistema é dividido em uma **API REST (Javalin + PostgreSQL)** — que ate
   * Consulta de situação de presença individual, relatórios consolidados por atividade e inspetor JSON integrado.
 * **Experiência de Uso (UX):**
   * Navegação lateral com ícones vetoriais SVG, tema customizado via CSS (`desktop.css`) e notificações *toast* com dispensação manual e fechamento automático em 5 segundos.
-  * **Launcher Inteligente:** O `JavaFXLauncher` verifica se a porta `8080` está ativa e inicia o servidor Javalin em segundo plano automaticamente caso ainda não esteja rodando.
+  * **Layout Responsivo com Rolagem:** Área central encapsulada em `ScrollPane` e janela dimensionada automaticamente conforme a resolução útil do monitor (`Screen.getPrimary().getVisualBounds()`), garantindo acesso completo a formulários e botões mesmo em telas de menor altura (ex.: 1366×768).
+  * **Launcher Inteligente:** O `JavaFXLauncher` suporta tanto execução local (subindo o servidor Javalin em segundo plano caso a porta `8080` esteja fechada) quanto conexão direta a um servidor remoto via variável `API_URL`.
 
 ---
 
 ## Tecnologias Utilizadas
 
-* **Linguagem:** Java 21+
+* **Linguagem:** Java 21
 * **Build e Dependências:** Apache Maven
 * **API REST:** Javalin
 * **Banco de Dados:** PostgreSQL (JDBC nativo)
 * **Interface Desktop:** JavaFX (`javafx-controls`) + CSS customizado
 * **Serialização HTTP/JSON:** `java.net.http.HttpClient` + Jackson (`jackson-datatype-jsr310`)
 * **Segurança:** Hash SHA-256 (`java.security.MessageDigest`)
+* **Infraestrutura em Nuvem (Deploy):** Microsoft Azure VM (Ubuntu 24.04), `systemd` e Nginx (Proxy Reverso)
 * **Leitura de QR Code via Câmera (Opcional/Linux):** ZBar (`zbarcam`)
 
 ---
@@ -71,12 +73,12 @@ src/main/
 │   │           ├── postgres/                 # Repositórios JDBC PostgreSQL
 │   │           └── security/                 # PasswordEncoderAdapter (SHA-256)
 │   └── desktop/
-│       ├── JavaFXLauncher.java               # Ponto de entrada (sobe a API se porta 8080 estiver fechada)
-│       ├── JavaFXApp.java                    # Gerenciador de cenas (Login <-> Dashboard)
+│       ├── JavaFXLauncher.java               # Ponto de entrada (sobe a API local ou conecta via API_URL)
+│       ├── JavaFXApp.java                    # Gerenciador de cenas (Login <-> Dashboard) e janela adaptativa
 │       ├── ApiClient.java                    # Cliente HTTP + Jackson
 │       ├── AppContext.java                   # Estado global da sessão e listas sincronizadas
 │       ├── UiComponents.java                 # Fábrica de componentes (SVG, DateTimePicker, Combos pesquisáveis)
-│       └── pages/                            # Páginas independentes (Login, Eventos, Programação, Inscrições, Frequência, Aprovação)
+│       └── pages/                            # Páginas independentes (MainShellView, Login, Eventos, Programação, Inscrições, Frequência, Aprovação)
 └── resources/
     └── desktop.css                           # Folha de estilos da interface desktop
 ```
@@ -87,12 +89,12 @@ src/main/
 
 * **JDK 21** ou superior
 * **Apache Maven 3.8+**
-* **PostgreSQL 14+** (nativo ou via Docker)
+* **PostgreSQL 14+** (nativo ou via Docker — necessário apenas para execução local da API)
 * *(Opcional — Linux)* **ZBar** (`zbar`) para leitura de QR Code pela webcam do computador
 
 ---
 
-## Configuração do Banco de Dados
+## Configuração do Banco de Dados (Local)
 
 ### Opção 1: PostgreSQL Nativo (Linux)
 ```bash
@@ -130,19 +132,26 @@ Caso utilize credenciais ou endereço diferentes do padrão, configure antes de 
 
 ## Como Executar
 
-### Modo Integrado (Recomendado)
+### 1. Modo Integrado Local (Backend + Desktop)
 O `JavaFXLauncher` detecta automaticamente se o servidor backend já está ativo na porta `8080`. Se não estiver, ele sobe o servidor Javalin em segundo plano e abre o aplicativo Desktop:
 
 ```bash
-mvn compile exec:java -Dexec.mainClass="br.ueg.eventos.desktop.JavaFXLauncher"
+mvn clean compile exec:java -Dexec.mainClass="br.ueg.eventos.desktop.JavaFXLauncher"
 ```
 
 > **Dica para ambientes Linux com Wayland (Hyprland/Sway/GNOME Wayland):** caso a janela do JavaFX apresente problemas de renderização, force o backend XWayland:
 > ```bash
-> GDK_BACKEND=x11 mvn compile exec:java -Dexec.mainClass="br.ueg.eventos.desktop.JavaFXLauncher"
+> GDK_BACKEND=x11 mvn clean compile exec:java -Dexec.mainClass="br.ueg.eventos.desktop.JavaFXLauncher"
 > ```
 
-### Modo Separado (Backend e Desktop independentes)
+### 2. Modo Cliente Remoto (Conectando à API em Nuvem / Azure)
+Para conectar o aplicativo Desktop diretamente à instância hospedada em servidor remoto (sem precisar subir banco de dados ou API localmente), informe a variável `API_URL`:
+
+```bash
+API_URL="http://<IP_DO_SERVIDOR>" GDK_BACKEND=x11 mvn clean compile exec:java -Dexec.mainClass="br.ueg.eventos.desktop.JavaFXLauncher"
+```
+
+### 3. Modo Separado (Backend e Desktop independentes)
 **Terminal 1 (API Javalin):**
 ```bash
 mvn compile exec:java -Dexec.mainClass="br.ueg.eventos.Main"
@@ -152,6 +161,30 @@ mvn compile exec:java -Dexec.mainClass="br.ueg.eventos.Main"
 ```bash
 mvn exec:java -Dexec.mainClass="br.ueg.eventos.desktop.JavaFXLauncher"
 ```
+
+---
+
+## Deploy em Nuvem (Azure VM + Systemd + Nginx)
+
+O backend e o portal web podem ser hospedados em uma VM Linux (Ubuntu 24.04) utilizando a seguinte arquitetura:
+
+* **Backend (Javalin + OpenJDK 21):** Compilado com `mvn clean compile dependency:copy-dependencies -DoutputDirectory=target/lib` e executado em segundo plano como serviço gerenciado pelo `systemd` (`/etc/systemd/system/siseventos-api.service`) na porta `8080`.
+* **Banco de Dados:** PostgreSQL local na VM (`gestao_eventos`).
+* **Proxy Reverso e Frontend Web (Nginx):** Escuta na porta `80`, servindo os arquivos estáticos do portal web em `/` e redirecionando requisições `/api/` para `http://127.0.0.1:8080/api/`.
+
+### Comandos Úteis de Operação no Servidor
+* **Verificar status da API:**
+  ```bash
+  sudo systemctl status siseventos-api --no-pager
+  ```
+* **Acompanhar logs em tempo real:**
+  ```bash
+  journalctl -u siseventos-api -f
+  ```
+* **Atualizar e reiniciar o backend após um `git push`:**
+  ```bash
+  cd ~/backend && git pull && mvn compile && sudo systemctl restart siseventos-api
+  ```
 
 ---
 

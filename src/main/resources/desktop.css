@@ -4,6 +4,10 @@
     -fx-background-color: #f1f5f9;
 }
 
+.scroll-pane, .scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
 /* ==================== TELA DE LOGIN ==================== */
 .login-left-panel {
     -fx-background-color: linear-gradient(to bottom right, #0f172a, #1e3a8a);
@@ -35,7 +39,7 @@
 .sidebar {
     -fx-background-color: #0f172a;
     -fx-pref-width: 260px;
-    -fx-padding: 20 14 20 14;
+    -fx-padding: 14 12 14 12;
 }
 
 .sidebar-logo {
@@ -57,7 +61,7 @@
     -fx-text-fill: #64748b;
     -fx-font-size: 11px;
     -fx-font-weight: bold;
-    -fx-padding: 12 10 4 10;
+    -fx-padding: 8 10 4 10;
 }
 
 .nav-btn {
@@ -66,7 +70,7 @@
     -fx-font-size: 13.5px;
     -fx-font-weight: bold;
     -fx-alignment: CENTER_LEFT;
-    -fx-padding: 12 16 12 16;
+    -fx-padding: 9 14 9 14;
     -fx-background-radius: 8;
     -fx-cursor: hand;
 }
@@ -82,7 +86,7 @@
     -fx-font-size: 13.5px;
     -fx-font-weight: bold;
     -fx-alignment: CENTER_LEFT;
-    -fx-padding: 12 16 12 16;
+    -fx-padding: 9 14 9 14;
     -fx-background-radius: 8;
     -fx-effect: dropshadow(gaussian, rgba(37, 99, 235, 0.35), 12, 0, 0, 4);
 }
@@ -90,7 +94,7 @@
 .user-profile-box {
     -fx-background-color: #1e293b;
     -fx-background-radius: 10;
-    -fx-padding: 12;
+    -fx-padding: 10;
     -fx-border-color: #334155;
     -fx-border-radius: 10;
 }
@@ -98,7 +102,7 @@
 /* ==================== TOPBAR (CABEÇALHO SUPERIOR) ==================== */
 .topbar {
     -fx-background-color: #ffffff;
-    -fx-padding: 14 28 14 28;
+    -fx-padding: 12 28 12 28;
     -fx-border-color: transparent transparent #e2e8f0 transparent;
     -fx-border-width: 1;
 }
