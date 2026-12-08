@@ -254,70 +254,37 @@ public class InscricaoRepositoryPostgres implements InscricaoRepositoryPort {
                 atividades
         );
     }
-    @Override
-    public List<Inscricao> listarPorUsuarioId(String usuarioId) {
-      String sql = """
-        SELECT i.id AS insc_id, i.status AS insc_status, i.data_hora_registro,
-               u.id AS u_id, u.nome AS u_nome, u.email AS u_email, u.senha_hash AS u_senha,
-               e.id AS e_id, e.titulo AS e_titulo, e.descricao AS e_desc, e.tipo AS e_tipo,
-               e.modalidade AS e_mod, e.endereco AS e_end, e.data_inicio AS e_ini, e.data_fim AS e_fim,
-               org.id AS org_id, org.nome AS org_nome, org.email AS org_email, org.senha_hash AS org_senha
-                 FROM inscricoes i
-                 JOIN usuarios u ON u.id = i.usuario_id
-                 JOIN eventos e ON e.id = i.evento_id
-                 JOIN usuarios org ON org.id = e.organizador_id
-                 WHERE i.usuario_id = ?
-                 ORDER BY i.data_hora_registro DESC
-                 """;
+@Override
+  public List<Inscricao> listarPorUsuarioId(String usuarioId) {
+    String sql = """
+        SELECT i.id AS insc_id, i.status AS insc_status, i.data_hora_registro AS insc_data,
+               u.id AS usu_id, u.nome AS usu_nome, u.email AS usu_email, u.senha_hash AS usu_senha, u.funcao AS usu_funcao,
+               e.id AS ev_id, e.titulo AS ev_titulo, e.descricao AS ev_desc, e.tipo AS ev_tipo,
+               e.modalidade AS ev_mod, e.endereco AS ev_end, e.data_inicio AS ev_ini, e.data_fim AS ev_fim, e.status AS ev_status,
+               org.id AS org_id, org.nome AS org_nome, org.email AS org_email, org.senha_hash AS org_senha, org.funcao AS org_funcao
+        FROM inscricoes i
+        JOIN usuarios u ON u.id = i.usuario_id
+        JOIN eventos e ON e.id = i.evento_id
+        JOIN usuarios org ON org.id = e.organizador_id
+        WHERE i.usuario_id = ?
+        ORDER BY i.data_hora_registro DESC
+        """;
 
-      List<Inscricao> lista = new ArrayList<>();
-      java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+    List<Inscricao> lista = new ArrayList<>();
+    try (Connection conex = getConnection();
+         PreparedStatement stmt = conex.prepareStatement(sql)) {
 
-      try (Connection conex = getConnection();
-          PreparedStatement stmt = conex.prepareStatement(sql)) {
-
-        stmt.setString(1, usuarioId);
-        try (ResultSet rs = stmt.executeQuery()) {
-          while (rs.next()) {
-            br.ueg.eventos.domain.model.Usuario participante = br.ueg.eventos.domain.model.Usuario.registrarNovo(
-                rs.getString("u_id"),
-                rs.getString("u_nome"),
-                rs.getString("u_email"),
-                rs.getString("u_senha")
-                );
-            br.ueg.eventos.domain.model.Usuario organizador = br.ueg.eventos.domain.model.Usuario.registrarNovo(
-                rs.getString("org_id"),
-                rs.getString("org_nome"),
-                rs.getString("org_email"),
-                rs.getString("org_senha")
-                );
-            br.ueg.eventos.domain.model.Evento evento = br.ueg.eventos.domain.model.Evento.criarNovo(
-                rs.getString("e_id"),
-                organizador,
-                rs.getString("e_titulo"),
-                rs.getString("e_desc"),
-                br.ueg.eventos.domain.model.TipoEvento.valueOf(rs.getString("e_tipo")),
-                br.ueg.eventos.domain.model.ModalidadeEvento.valueOf(rs.getString("e_mod")),
-                rs.getString("e_end"),
-                rs.getTimestamp("e_ini").toInstant().atZone(zone),
-                rs.getTimestamp("e_fim").toInstant().atZone(zone)
-                );
-            Inscricao insc = Inscricao.reconstituir(
-                rs.getString("insc_id"),
-                participante,
-                evento,
-                rs.getTimestamp("data_hora_registro").toInstant().atZone(zone),
-                br.ueg.eventos.domain.model.StatusInscricao.valueOf(rs.getString("insc_status")),
-                List.of()
-                );
-            lista.add(insc);
-          }
+      stmt.setString(1, usuarioId);
+      try (ResultSet rs = stmt.executeQuery()) {
+        while (rs.next()) {
+          lista.add(mapearInscricao(conex, rs));
         }
-        return lista;
-      } catch (SQLException e) {
-        throw new RuntimeException("Erro ao listar inscrições do usuário: " + e.getMessage(), e);
       }
+      return lista;
+    } catch (SQLException e) {
+      throw new RuntimeException("Erro ao listar inscrições do usuário: " + e.getMessage(), e);
     }
+  }
 
     private List<Atividade> buscarAtividadesDaInscricao(Connection conex, String inscricaoId) throws SQLException {
         String sql = """

@@ -53,7 +53,14 @@ public class Main {
 
     UsuarioController usuarioController = new UsuarioController(registrarUsuarioUC, autenticarUsuarioUC, atualizarDadosUsuarioUC, usuarioRepository);
     EventoController eventoController = new EventoController(criarEventoUC, publicarEventoUC, cadastrarAtividadeUC, listarEventosUC, vincularPessoaUC, eventoRepository);
-    InscricaoController inscricaoController = new InscricaoController(realizarInscricaoUC, confirmarInscricaoUC, cancelarInscricaoUC, selecionarAtividadeUC, consultarAgendaUC);
+    InscricaoController inscricaoController = new InscricaoController(
+        realizarInscricaoUC,
+        confirmarInscricaoUC,
+        cancelarInscricaoUC,
+        selecionarAtividadeUC,
+        consultarAgendaUC,
+        inscricaoRepository
+        );
     FrequenciaController frequenciaController = new FrequenciaController(registrarFreqManualUC, registrarFreqQRCodeUC, calcularPresencaUC);
     RelatorioController relatorioController = new RelatorioController(relatorioFreqUC, relatorioInscritosUC);
 
