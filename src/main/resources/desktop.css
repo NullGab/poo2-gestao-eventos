@@ -286,3 +286,20 @@
     -fx-padding: 4 10 4 10;
     -fx-background-radius: 20;
 }
+.combo-box {
+    -fx-padding: 0;
+}
+
+.combo-box > .list-cell {
+    -fx-padding: 5 8 5 8;
+    -fx-text-fill: #0f172a;
+}
+
+.date-picker {
+    -fx-padding: 0;
+}
+
+.date-picker > .text-field {
+    -fx-padding: 6 8 6 8;
+    -fx-text-fill: #0f172a;
+}
